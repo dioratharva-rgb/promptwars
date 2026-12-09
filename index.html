@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Trio – AI Event Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f3fb;--card:#fff;--ink:#1b1535;--mute:#6b6585;--line:#e4e0f2;--m:#6a4cff;--w:#00a88f;--d:#ff4d5e}
+@media (prefers-color-scheme:dark){:root{--bg:#15112a;--card:#1f1a3a;--ink:#f1eeff;--mute:#a7a0c6;--line:#302a54}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"DM Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+main{max-width:1040px;margin:0 auto;padding:40px 18px 70px}
+h1,h2{font-family:"Bricolage Grotesque","DM Sans",sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(2.2rem,6vw,3.8rem);line-height:1.02;margin:0 0 12px;font-weight:800}
+h1 span{background:linear-gradient(90deg,var(--m),var(--d));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);max-width:560px;font-size:1.1rem;margin:0 0 28px}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:start}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 10px 30px -18px rgba(60,40,140,.35)}
+h2{font-size:1.25rem;margin:0 0 14px;font-weight:600}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+form .full{grid-column:1/-1}
+label{display:flex;flex-direction:column;font-size:.82rem;font-weight:500;color:var(--mute);gap:5px}
+input,select{padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:1rem}
+button{padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--m),#8b5cff);color:#fff;font:inherit;font-size:1.05rem;font-weight:700;cursor:pointer;transition:transform .15s}
+button:hover:not(:disabled){transform:translateY(-2px)}
+button:disabled{opacity:.7;cursor:progress}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--m);outline-offset:2px}
+.agents{display:flex;flex-direction:column;gap:12px}
+.agent{display:flex;gap:14px;align-items:center;padding:14px 16px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);transition:all .25s}
+.agent .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;flex:none;background:var(--c);color:#fff}
+.agent b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem}
+.agent small{color:var(--mute);display:block;line-height:1.35}
+.agent .st{font-size:.8rem;font-weight:700;color:var(--c);margin-top:3px}
+.agent.on{border-color:var(--c);transform:scale(1.03);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}
+.agent.on .ic{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.agent.on .ic{animation:none}button:hover{transform:none}}
+.log{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto}
+.msg{padding:9px 13px;border-radius:12px;background:var(--bg);border-left:5px solid var(--c);font-size:.93rem}
+.msg b{color:var(--c);margin-right:6px}
+.M{--c:var(--m)}.W{--c:var(--w)}.D{--c:var(--d)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:500;font-size:.8rem}
+td:last-child,th:last-child{text-align:right}
+#sched td:first-child{font-weight:700;color:var(--m);width:64px}
+.bar{display:flex;height:16px;border-radius:99px;overflow:hidden;margin-bottom:12px;gap:2px}
+.bar i{display:block;height:100%}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+ul{margin:0;padding:0;list-style:none}
+li{padding:8px 0;border-bottom:1px solid var(--line)}
+li label{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:.97rem}
+li input{width:20px;height:20px;accent-color:var(--w)}
+li:has(input:checked) span{text-decoration:line-through;color:var(--mute)}
+.ok{color:var(--w)}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<section class="hero">
+<div>
+<h1>Three agents. <span>One checked plan.</span></h1>
+<p class="sub">Tell us about your event. A Mastermind plans it, a Workhorse builds it, and a Devil's Advocate hunts for mistakes before you see it.</p>
+<div class="card">
+<form id="f">
+<label class="full">Event type
+<select id="type"><option>College fest</option><option>Workshop</option><option>Birthday party</option></select></label>
+<label>Date<input id="date" type="date" required></label>
+<label>Guests<input id="guests" type="number" min="1" value="50" required></label>
+<label class="full">Budget (₹)<input id="budget" type="number" min="1000" step="500" value="50000" required></label>
+<button id="go" class="full">Plan my event</button>
+</form>
+</div>
+</div>
+<div class="agents">
+<div class="agent" data-k="M" data-act="Breaking down the task…" style="--c:var(--m)"><div class="ic">🧠</div><div><b>Mastermind</b><small>Breaks the task into steps and assigns them</small><div class="st">Standing by</div></div></div>
+<div class="agent" data-k="W" data-act="Building the draft…" style="--c:var(--w)"><div class="ic">🛠️</div><div><b>Workhorse</b><small>Completes each step</small><div class="st">Standing by</div></div></div>
+<div class="agent" data-k="D" data-act="Hunting for mistakes…" style="--c:var(--d)"><div class="ic">😈</div><div><b>Devil's Advocate</b><small>Checks for risks and sends work back to be fixed</small><div class="st">Standing by</div></div></div>
+</div>
+</section>
+
+<div id="out" hidden>
+<div class="card"><h2>Agent conversation</h2><div class="log" id="log" aria-live="polite"></div></div>
+<div class="grid">
+<div class="card"><h2>Schedule</h2><table id="sched"></table></div>
+<div class="card"><h2>Budget split</h2><div class="bar" id="bar"></div><table id="bud"></table></div>
+</div>
+<div class="card"><h2>Checklist</h2><ul id="chk"></ul></div>
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const TEMPLATES={
+"College fest":{
+ sched:[["09:00","Setup and registration",60],["10:00","Inauguration",45],["11:00","Competitions round 1",120],["13:00","Lunch break",60],["14:00","Competitions round 2",120],["16:00","Cultural performances",120],["18:00","Prize distribution",45],["19:00","Wrap-up and cleanup",60]],
+ bud:{"Venue and decor":.25,"Food and water":.25,"Sound and lights":.15,"Prizes":.10,"Marketing and printing":.08,"Security and logistics":.07},
+ chk:["Get college permission","Book venue and sound","Invite chief guest","Recruit volunteers","Print posters and passes","Arrange first-aid kit","Plan prizes and certificates"]},
+"Workshop":{
+ sched:[["09:30","Registration",30],["10:00","Introduction",30],["10:30","Session 1",90],["12:00","Tea break",15],["12:15","Hands-on session",105],["14:00","Lunch",60],["15:00","Q&A and feedback",45]],
+ bud:{"Venue":.25,"Food and water":.25,"Speaker honorarium":.20,"Materials and kits":.12,"Marketing":.08,"Tech and AV":.10},
+ chk:["Confirm speaker","Book venue and projector","Create registration form","Prepare materials","Print certificates","Collect feedback form"]},
+"Birthday party":{
+ sched:[["17:00","Decor and setup",60],["18:00","Guests arrive",30],["18:30","Games and music",60],["19:30","Cake cutting",30],["20:00","Dinner",60],["21:00","Return gifts and goodbye",30]],
+ bud:{"Food and drinks":.40,"Venue":.20,"Decor":.12,"Cake":.08,"Entertainment":.10,"Return gifts":.10},
+ chk:["Send invites","Order cake","Book venue","Buy decorations","Plan games and playlist","Buy return gifts","Arrange photographer"]}
+};
+const fmt=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const COL=["#6a4cff","#00a88f","#ff4d5e","#f5a623","#2d9cdb","#9b51e0","#8a94a6"];
+function setActive(c){document.querySelectorAll(".agent").forEach(a=>{const on=a.dataset.k===c;a.classList.toggle("on",on);a.querySelector(".st").textContent=on?a.dataset.act:"Standing by"})}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const toMin=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
+const toTime=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+
+async function say(who,text){
+ const cls={Mastermind:"M",Workhorse:"W","Devil's Advocate":"D"}[who];
+ const d=document.createElement("div");d.className="msg "+cls;
+ d.innerHTML="<b></b><span></span>";d.children[0].textContent=who+":";d.children[1].textContent=text;
+ $("log").appendChild(d);setActive(cls);d.scrollIntoView({block:"nearest"});await sleep(550);
+}
+
+// Workhorse: builds a draft. 'fixes' tracks corrections requested by the Devil's Advocate.
+function workhorse(step,ctx,fixes){
+ const t=TEMPLATES[ctx.type];
+ if(step==="schedule"){
+  let m=toMin(t.sched[0][0]);
+  ctx.schedule=t.sched.map(([_,name,dur])=>{const r={time:toTime(m),name,dur};m+=dur+(fixes.buffer?10:0);return r});
+ }
+ if(step==="budget"){
+  const reserve=fixes.reserve?0.10:0;
+  ctx.budget=Object.entries(t.bud).map(([k,p])=>[k,ctx.amount*p*(1-reserve)]);
+  if(!fixes.reserve) {ctx.budget.forEach(b=>b[1]*=1.04)} // naive first draft slightly overspends
+  if(reserve)ctx.budget.push(["Contingency reserve (10%)",ctx.amount*reserve]);
+ }
+ if(step==="checklist"){
+  ctx.checklist=[...t.chk];
+  if(fixes.items)ctx.checklist.push("Arrange power backup and extension boards","Confirm headcount and food quantity","Assign a day-of coordinator");
+ }
+}
+
+// Devil's Advocate: returns a list of problems (empty = approved)
+function advocate(step,ctx){
+ const issues=[];
+ if(step==="schedule"){
+  if(ctx.schedule.length<2)return issues;
+  const last=ctx.schedule[ctx.schedule.length-1];
+  const end=toMin(last.time)+last.dur;
+  if(!ctx.schedule.some(s=>/lunch|dinner|tea/i.test(s.name)))issues.push("No meal break scheduled.");
+  if(!ctx.fixedBuffer)issues.push("Back-to-back sessions leave no buffer for delays.");
+  if(end>22*60)issues.push("Event ends too late.");
+ }
+ if(step==="budget"){
+  const total=ctx.budget.reduce((a,b)=>a+b[1],0);
+  if(total>ctx.amount+1)issues.push(`Overspending: plan totals ${fmt(total)} against a budget of ${fmt(ctx.amount)}.`);
+  if(!ctx.budget.some(b=>/contingency/i.test(b[0])))issues.push("No contingency reserve for surprises.");
+  if(ctx.amount/ctx.guests<150)issues.push(`Only ${fmt(ctx.amount/ctx.guests)} per guest, which is very tight.`);
+ }
+ if(step==="checklist"){
+  if(!ctx.checklist.some(c=>/power|backup/i.test(c)))issues.push("Forgotten items: power backup, headcount confirmation and a day-of coordinator.");
+ }
+ return issues;
+}
+
+$("f").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const ctx={type:$("type").value,date:$("date").value,amount:+$("budget").value,guests:+$("guests").value};
+ $("out").hidden=false;$("go").disabled=true;$("go").textContent="Agents working…";$("out").scrollIntoView({behavior:"smooth"});$("log").innerHTML="";
+ ["sched","bud","chk"].forEach(i=>$(i).innerHTML="");
+ const dateStr=new Date(ctx.date).toLocaleDateString("en-IN",{dateStyle:"long"});
+ await say("Mastermind",`Planning a ${ctx.type} on ${dateStr} for ${ctx.guests} guests with ${fmt(ctx.amount)}. I'll split this into 3 steps: schedule, budget, checklist.`);
+ const steps=[["schedule","Draft the schedule"],["budget","Split the budget"],["checklist","Build the checklist"]];
+ const fixes={};
+ for(const [step,label] of steps){
+  await say("Mastermind",`Step: "${label}". Workhorse, please take it.`);
+  let round=0;
+  while(true){
+   round++;
+   workhorse(step,ctx,fixes);
+   ctx.fixedBuffer=!!fixes.buffer;
+   await say("Workhorse",`Draft ${round} of ${step} is done.`);
+   const issues=advocate(step,ctx);
+   if(!issues.length||round>=3){await say("Devil's Advocate",`${step} approved.`);break;}
+   for(const i of issues)await say("Devil's Advocate",`Problem: ${i} Sending back to fix.`);
+   if(step==="schedule")fixes.buffer=true;
+   if(step==="budget")fixes.reserve=true;
+   if(step==="checklist")fixes.items=true;
+   await say("Mastermind","Workhorse, revise it based on those issues.");
+  }
+ }
+ await say("Mastermind","All steps checked. Your plan is ready.");
+ setActive(null);$("go").disabled=false;$("go").textContent="Plan another event";
+ render(ctx);
+});
+
+function render(ctx){
+ $("sched").innerHTML="<tr><th>Time</th><th>Activity</th><th>Mins</th></tr>"+ctx.schedule.map(s=>`<tr><td>${s.time}</td><td>${s.name}</td><td>${s.dur}</td></tr>`).join("");
+ const total=ctx.budget.reduce((a,b)=>a+b[1],0);
+ $("bar").innerHTML=ctx.budget.map((b,i)=>`<i style="width:${b[1]/total*100}%;background:${COL[i%7]}" title="${b[0]}"></i>`).join("");
+ $("bud").innerHTML="<tr><th>Category</th><th>Amount</th></tr>"+ctx.budget.map((b,i)=>`<tr><td><span class="dot" style="background:${COL[i%7]}"></span>${b[0]}</td><td>${fmt(b[1])}</td></tr>`).join("")+
+  `<tr><td><b>Total</b></td><td><b class="ok">${fmt(total)} of ${fmt(ctx.amount)}</b></td></tr>`;
+ $("chk").innerHTML=ctx.checklist.map((c,i)=>`<li><label><input type="checkbox"><span>${c}</span></label></li>`).join("");
+}
+$("date").valueAsDate=new Date(Date.now()+7*864e5);
+</script>
+</body>
+</html>
